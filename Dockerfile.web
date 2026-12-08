@@ -1,0 +1,17 @@
+# ---- build (linux/amd64 static binary, pure-Go SQLite => CGO off) ----
+FROM golang:1.22-alpine AS builder
+WORKDIR /src
+RUN apk add --no-cache git
+COPY web/ /src/
+WORKDIR /src
+# go.sum auto-generated in CI; fall back to tidy if absent
+RUN if [ ! -f go.sum ]; then go mod tidy; fi
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o /out/web ./cmd/web
+
+# ---- runtime (alpine, non-root, minimal) ----
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates tzdata
+COPY --from=builder /out/web /usr/local/bin/web
+USER 1000
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/web"]

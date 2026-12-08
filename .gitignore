@@ -1,0 +1,13 @@
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+out/
+*.log
+.DS_Store

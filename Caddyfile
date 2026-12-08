@@ -1,0 +1,22 @@
+{
+    # admin API on all interfaces inside the container (compose network only)
+    admin 0.0.0.0:2019
+    email {env.DOMAIN}
+}
+
+{env.DOMAIN} {
+    # zstd / gzip compression
+    encode zstd gzip
+
+    # auto-provision + auto-renew Let's Encrypt for the No-IP domain
+    # (port 80 open => ACME http-01 works; No-IP DNS -> this VPS)
+
+    handle {
+        reverse_proxy web:8080
+    }
+
+    log {
+        output file /var/log/caddy/access.log
+        format console
+    }
+}

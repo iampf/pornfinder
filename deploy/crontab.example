@@ -1,0 +1,4 @@
+# deployer crontab — daily one-shot scrape + weekly image cleanup.
+# install: crontab deploy/crontab.example  (or `crontab -e` and paste)
+0 3 * * * cd /opt/video-aggregator && docker compose run --rm scraper >> /opt/video-aggregator/scraper.log 2>&1
+0 4 * * 0 cd /opt/video-aggregator && docker image prune -f && docker system df

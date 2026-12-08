@@ -1,0 +1,118 @@
+name: build-and-deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  GHCR_ORG: iampf
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Go backend tests (httptest + SQLite WAL)
+        working-directory: web
+        run: |
+          go mod download
+          go test ./... -v
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scraper deps + chromium
+        run: |
+          pip install -r scraper/requirements.txt pytest pytest-playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Scraper unit tests (pytest + mock fixtures)
+        run: pytest tests/scraper -v
+
+      - name: Frontend E2E / XSS / RWD (Playwright)
+        run: |
+          cd web && CGO_ENABLED=0 go build -o /tmp/web ./cmd/web && cd ..
+          /tmp/web >/tmp/web.log 2>&1 &
+          WEB_PID=$!
+          sleep 3
+          pytest tests/e2e -v
+          kill $WEB_PID 2>/dev/null || true
+
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ secrets.GHCR_USERNAME }}
+          password: ${{ secrets.GHCR_PASSWORD }}
+      - name: Build web (linux/amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.web
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-web:${{ github.sha }}
+            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-web:latest
+          cache-from: type=gh
+          cache-to: type=gh
+      - name: Build scraper (linux/amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.scraper
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-scraper:${{ github.sha }}
+            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-scraper:latest
+          cache-from: type=gh
+          cache-to: type=gh
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH zero-downtime deploy
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/video-aggregator
+            sed -i "s/^TAG=.*/TAG=${{ github.sha }}/" .env 2>/dev/null || TAG=${{ github.sha }}
+            docker compose pull || true
+            docker compose up -d caddy web
+            docker image prune -f || true
+      - name: One-shot scraper run + prune
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd /opt/video-aggregator
+            docker compose run --rm scraper || echo "scraper run logged"
+            docker image prune -f || true

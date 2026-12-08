@@ -1,0 +1,61 @@
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: va_caddy
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: "${DOMAIN:-pornfinder.ddns.net}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_conf:/config
+    mem_limit: 80m
+    depends_on: [web]
+
+  web:
+    image: ghcr.io/${GHCR_ORG:-iampf}/video-aggregator-web:${TAG:-latest}
+    container_name: va_web
+    restart: unless-stopped
+    expose: ["8080"]
+    environment:
+      ADDR: ":8080"
+      DB_PATH: "/data/app.db"
+      CACHE_TTL_SEC: "600"
+      CACHE_MAX: "5000"
+      ADMIN_USER: "${ADMIN_USER:-admin}"
+      ADMIN_PASS: "${ADMIN_PASS}"
+      API_KEY: "${API_KEY}"
+      GA_MEASUREMENT_ID: "${GA_MEASUREMENT_ID}"
+      DOMAIN: "${DOMAIN:-pornfinder.ddns.net}"
+    volumes:
+      - ./data:/data
+    mem_limit: 120m
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/web", "--health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  scraper:
+    image: ghcr.io/${GHCR_ORG:-iampf}/video-aggregator-scraper:${TAG:-latest}
+    container_name: va_scraper
+    profiles: ["scraper"]
+    shm_size: "256m"
+    environment:
+      WEB_API: "http://web:8080"
+      API_KEY: "${API_KEY}"
+      DB_PATH: "/data/app.db"
+      PLAYWRIGHT_CHROMIUM_FLAGS: "--no-sandbox --disable-dev-shm-usage --disable-gpu"
+    volumes:
+      - ./data:/data
+    mem_limit: 256m
+    # one-shot: `docker compose run --rm scraper` (crontab driven), then destroyed
+
+volumes:
+  caddy_data:
+  caddy_conf:
+
+networks:
+  default:
+    name: va_net
