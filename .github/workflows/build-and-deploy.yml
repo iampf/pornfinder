@@ -57,9 +57,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build web image (linux/amd64, local)
+        timeout-minutes: 15
         run: docker build -t ghcr.io/${{ env.GHCR_ORG }}/pornfinder/web:latest -f Dockerfile.web .
 
       - name: Build scraper image (linux/amd64, local)
+        timeout-minutes: 15
         run: docker build -t ghcr.io/${{ env.GHCR_ORG }}/pornfinder/scraper:latest -f Dockerfile.scraper .
 
       - name: Save images to tarballs
