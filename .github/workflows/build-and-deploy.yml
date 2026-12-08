@@ -130,8 +130,9 @@ jobs:
             # ensure the app data dir is present + world-writable (container writes /data/app.db)
             mkdir -p data
             chmod 777 data 2>/dev/null || true
-            echo '=== compose up (local images) ==='
-            docker compose up -d caddy web
+            echo '=== compose up (local images; force-recreate web so new code takes effect) ==='
+            docker compose up -d caddy
+            docker compose up -d --force-recreate web
             sleep 4
             docker ps
             echo '--- va_web logs (confirm serving, or capture crash) ---'
