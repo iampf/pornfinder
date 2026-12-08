@@ -72,6 +72,7 @@ func (a *App) routes(r *gin.Engine) {
 	admin.Use(a.adminAuth)
 	admin.GET("", a.hAdminDash)
 	admin.POST("/sources", a.hAdminAddSource)
+	admin.POST("/sources/:id", a.hAdminEditSource)
 	admin.POST("/sources/:id/status", a.hAdminSourceStatus)
 }
 
@@ -492,4 +493,33 @@ func (a *App) hAdminSourceStatus(c *gin.Context) {
 	}
 	_ = a.store.SetSourceStatus(id, status)
 	c.Redirect(http.StatusSeeOther, "/admin")
+}
+
+func (a *App) hAdminEditSource(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.Redirect(http.StatusSeeOther, "/admin")
+		return
+	}
+	name := strings.TrimSpace(c.PostForm("name"))
+	base := strings.TrimSpace(c.PostForm("base_url"))
+	list := strings.TrimSpace(c.PostForm("list_url"))
+	engine := c.PostForm("engine_type")
+	if engine != "js" {
+		engine = "static"
+	}
+	if name == "" || base == "" || list == "" {
+		c.Redirect(http.StatusSeeOther, "/admin?msg=missing+fields")
+		return
+	}
+	if store.IsInternalURL(base) || store.IsInternalURL(list) {
+		c.Redirect(http.StatusSeeOther, "/admin?msg=blocked+internal+url")
+		return
+	}
+	if err := a.store.UpdateSource(id, name, base, list, engine, c.PostForm("selectors_json"),
+		c.PostForm("category_urls_json"), c.PostForm("category_mapping_json")); err != nil {
+		c.Redirect(http.StatusSeeOther, "/admin?msg="+url.QueryEscape("update failed"))
+		return
+	}
+	c.Redirect(http.StatusSeeOther, "/admin?msg=saved")
 }

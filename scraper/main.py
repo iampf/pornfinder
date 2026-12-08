@@ -162,11 +162,18 @@ def upsert_videos(conn, source_id, resolve_cat, rows):
     for r in rows:
         cat = r.get("raw_category", "")
         cid = resolve_cat(cat) if cat else 0
+        # ON CONFLICT DO UPDATE: re-import refreshes category/tags for the same video_url
+        # (a no-op when the row is identical, so existing rows get their category + tags set).
         cur = conn.execute(
-            """INSERT OR IGNORE INTO videos
+            """INSERT INTO videos
                (source_id, category_id, raw_category, title, video_url,
                 thumbnail_url, duration, tags, click_count, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,0,?,?)""",
+               VALUES (?,?,?,?,?,?,?,?,0,?,?)
+               ON CONFLICT(video_url) DO UPDATE SET
+                 category_id = CASE WHEN excluded.category_id != 0 THEN excluded.category_id ELSE videos.category_id END,
+                 raw_category = CASE WHEN excluded.raw_category != '' THEN excluded.raw_category ELSE videos.raw_category END,
+                 tags         = CASE WHEN excluded.tags != '' THEN excluded.tags ELSE videos.tags END,
+                 updated_at   = excluded.updated_at""",
             (source_id, cid, cat, r.get("title", ""), r.get("video_url", ""),
              r.get("thumbnail_url", ""), r.get("duration", ""), r.get("tags", ""), now, now))
         n += (cur.rowcount or 0)

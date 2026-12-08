@@ -68,3 +68,12 @@ func IsInternalURL(raw string) bool {
 	}
 	return false
 }
+
+
+// UpdateSource edits an existing source (all admin fields). name/base/list must be non-empty + external.
+func (s *Store) UpdateSource(id int64, name, base, list, engine, selectors, catURLs, catMap string) error {
+	_, err := s.db.Exec(`UPDATE sources SET name=?, base_url=?, list_url=?, engine_type=?,
+		selectors_json=?, category_urls_json=?, category_mapping_json=? WHERE id=?`,
+		name, base, list, engine, selectors, nullStr(catURLs), nullStr(catMap), id)
+	return err
+}

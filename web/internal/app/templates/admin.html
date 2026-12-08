@@ -22,6 +22,23 @@
       </form>
     </td>
   </tr>
+  <tr class="bg-white/5">
+    <td colspan="5" class="py-2 px-2">
+      <details>
+        <summary class="text-xs text-cyan-300 cursor-pointer select-none">✎ 編輯規則 {{.Name}}</summary>
+        <form method="post" action="/admin/sources/{{.ID}}" class="mt-2 grid gap-2 sm:grid-cols-2 text-xs">
+          <label>名稱<input name="name" value="{{.Name}}" class="w-full bg-white/5 rounded px-2 py-1 border border-white/10"></label>
+          <label>Engine<select name="engine_type" class="w-full bg-slate-900 rounded px-2 py-1"><option value="static" {{if eq .EngineType "js"}}{{else}}selected{{end}}>static</option><option value="js" {{if eq .EngineType "js"}}selected{{end}}>js</option></select></label>
+          <label>base_url<input name="base_url" value="{{.BaseURL}}" class="w-full bg-white/5 rounded px-2 py-1 border border-white/10"></label>
+          <label>list_url<input name="list_url" value="{{.ListURL}}" class="w-full bg-white/5 rounded px-2 py-1 border border-white/10"></label>
+          <label class="sm:col-span-2">selectors_json<textarea name="selectors_json" rows="3" class="w-full bg-white/5 rounded px-2 py-1 border border-white/10 font-mono text-xs">{{.SelectorsJSON}}</textarea></label>
+          <label>category_mapping_json<textarea name="category_mapping_json" rows="2" class="w-full bg-white/5 rounded px-2 py-1 border border-white/10 font-mono text-xs">{{.CategoryMappingJSON}}</textarea></label>
+          <label>category_urls_json<textarea name="category_urls_json" rows="2" class="w-full bg-white/5 rounded px-2 py-1 border border-white/10 font-mono text-xs">{{.CategoryURLsJSON}}</textarea></label>
+          <div class="sm:col-span-2"><button class="px-3 py-1.5 rounded-lg bg-cyan-500 text-white text-xs font-semibold">儲存修改</button></div>
+        </form>
+      </details>
+    </td>
+  </tr>
   {{else}}<tr><td colspan="5" class="py-3 text-slate-500">尚無來源</td></tr>{{end}}
 </table>
 {{end}}
