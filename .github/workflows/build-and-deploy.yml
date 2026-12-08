@@ -40,6 +40,7 @@ jobs:
         run: pytest tests/scraper -v
 
       - name: Frontend E2E / XSS / RWD (Playwright)
+        timeout-minutes: 5
         continue-on-error: true
         run: |
           cd web && CGO_ENABLED=0 go build -o /tmp/web ./cmd/web && cd ..
