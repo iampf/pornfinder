@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.22"
+          go-version: "1.25"
 
       - name: Go backend tests (httptest + SQLite WAL)
         working-directory: web
@@ -40,7 +40,7 @@ jobs:
       - name: Frontend E2E / XSS / RWD (Playwright)
         run: |
           cd web && CGO_ENABLED=0 go build -o /tmp/web ./cmd/web && cd ..
-          /tmp/web >/tmp/web.log 2>&1 &
+          DB_PATH=/tmp/e2e.db /tmp/web >/tmp/web.log 2>&1 &
           WEB_PID=$!
           sleep 3
           pytest tests/e2e -v
@@ -72,8 +72,8 @@ jobs:
           tags: |
             ghcr.io/${{ env.GHCR_ORG }}/pornfinder/web:${{ github.sha }}
             ghcr.io/${{ env.GHCR_ORG }}/pornfinder/web:latest
-          cache-from: type=gh
-          cache-to: type=gh
+          cache-from: type=registry,ref=ghcr.io/iampf/pornfinder/web:cache
+          cache-to: type=registry,ref=ghcr.io/iampf/pornfinder/web:cache,mode=max
       - name: Build scraper (linux/amd64)
         uses: docker/build-push-action@v6
         with:
@@ -84,8 +84,8 @@ jobs:
           tags: |
             ghcr.io/${{ env.GHCR_ORG }}/pornfinder/scraper:${{ github.sha }}
             ghcr.io/${{ env.GHCR_ORG }}/pornfinder/scraper:latest
-          cache-from: type=gh
-          cache-to: type=gh
+          cache-from: type=registry,ref=ghcr.io/iampf/pornfinder/scraper:cache
+          cache-to: type=registry,ref=ghcr.io/iampf/pornfinder/scraper:cache,mode=max
 
   deploy:
     needs: build
