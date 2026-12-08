@@ -1,0 +1,27 @@
+{{define "admin"}}
+<h1 class="text-2xl font-bold mb-1">管理後台</h1>
+<p class="text-xs text-slate-400">來源 {{len .Sources}} · 分類 {{len .Categories}}</p>
+<form method="post" action="/admin/sources" class="glass rounded-xl p-4 mt-4 grid gap-3 sm:grid-cols-2">
+  <label class="text-xs">名稱<input name="name" class="w-full mt-1 bg-white/5 rounded-lg px-2 py-1 border border-white/10"></label>
+  <label class="text-xs">Engine<select name="engine_type" class="w-full mt-1 bg-slate-900 rounded-lg px-2 py-1"><option>static</option><option>js</option></select></label>
+  <label class="text-xs sm:col-span-2">base_url<input name="base_url" placeholder="https://example.com" class="w-full mt-1 bg-white/5 rounded-lg px-2 py-1 border border-white/10"></label>
+  <label class="text-xs sm:col-span-2">list_url<input name="list_url" class="w-full mt-1 bg-white/5 rounded-lg px-2 py-1 border border-white/10"></label>
+  <label class="text-xs sm:col-span-2">selectors_json (item_container/title/video_url/thumbnail_url/duration/tags/category)
+    <textarea name="selectors_json" rows="3" class="w-full mt-1 bg-white/5 rounded-lg px-2 py-1 border border-white/10 font-mono text-xs"></textarea></label>
+  <button class="px-4 py-2 rounded-lg bg-cyan-500 text-white font-semibold">新增來源</button>
+</form>
+<table class="w-full mt-6 text-sm">
+  <tr class="text-slate-500 text-left"><th class="py-2">id</th><th>name</th><th>engine</th><th>status</th><th></th></tr>
+  {{range .Sources}}
+  <tr class="border-t border-white/10">
+    <td class="py-2">{{.ID}}</td><td>{{.Name}}</td><td>{{.EngineType}}</td><td class="text-slate-400">{{.Status}}</td>
+    <td class="text-right">
+      <form method="post" action="/admin/sources/{{.ID}}/status" class="inline-flex">
+        {{if eq .Status "active"}}<button class="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300" name="status" value="broken">標記 broken</button>
+        {{else}}<button class="text-xs px-2 py-1 rounded bg-cyan-500/20 text-cyan-300" name="status" value="active">設為 active</button>{{end}}
+      </form>
+    </td>
+  </tr>
+  {{else}}<tr><td colspan="5" class="py-3 text-slate-500">尚無來源</td></tr>{{end}}
+</table>
+{{end}}

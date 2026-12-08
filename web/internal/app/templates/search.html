@@ -1,0 +1,4 @@
+{{define "search"}}
+<h1 class="text-xl font-bold mb-4">搜尋結果：「{{.Q}}」 <span class="text-slate-500 font-normal text-sm">({{.Total}} 筆)</span></h1>
+{{template "grid" .}}
+{{end}}

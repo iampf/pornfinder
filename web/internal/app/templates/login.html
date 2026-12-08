@@ -1,0 +1,11 @@
+{{define "login"}}
+<div class="max-w-sm mx-auto glass rounded-2xl p-6 mt-10">
+  <h1 class="text-lg font-bold mb-3">登入管理後台</h1>
+  {{if .Msg}}<p class="text-xs text-red-400 mb-3">{{.Msg}}</p>{{end}}
+  <form method="post" action="/admin/login" class="grid gap-3">
+    <input name="admin_user" placeholder="帳號" class="bg-white/5 rounded-lg px-3 py-2 border border-white/10">
+    <input name="admin_pass" type="password" placeholder="密碼" class="bg-white/5 rounded-lg px-3 py-2 border border-white/10">
+    <button class="px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-500 text-white font-semibold">登入</button>
+  </form>
+</div>
+{{end}}

@@ -1,0 +1,57 @@
+{{define "layout"}}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.MetaDesc}}">
+{{if .Canonical}}<link rel="canonical" href="{{.Canonical}}">{{end}}
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.MetaDesc}}">
+<meta property="og:type" content="website">
+{{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">{{end}}
+{{if .JSONLD}}<script type="application/ld+json">{{.JSONLD}}</script>{{end}}
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(139,92,246,.18),transparent),radial-gradient(900px 500px at 0% 0%,rgba(6,182,212,.15),transparent),#0B0F19;color:#e5e7eb;min-height:100vh}
+.glass{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(8px)}
+.glow:hover{box-shadow:0 0 0 1px rgba(6,182,212,.5),0 0 24px rgba(139,92,246,.35);border-color:rgba(6,182,212,.5)}
+.thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0f172a}
+.thumb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#475569;font-size:.8rem}
+.thumb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0f172a}
+.cap{white-space:nowrap}
+</style>
+{{if .HasGA}}
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)};gtag('js',new Date());
+document.addEventListener('click',function(e){var a=e.target.closest?a.target.closest('a.go-link'):null;if(a&&window.gtag){gtag('event','video_outbound_click',{link_url:a.href});}});</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id={{.GAID}}"></script>
+<script>gtag('config','{{.GAID}}');</script>
+{{end}}
+</head>
+<body class="antialiased">
+<header class="sticky top-0 z-10 glass">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col gap-3">
+    <div class="flex items-center gap-3">
+      <a href="/" class="text-lg font-bold tracking-tight"><span class="bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent">VIDEO·DIR</span></a>
+      <form action="/search" method="get" class="flex-1"
+        onsubmit="if(window.gtag){gtag('event','site_search',{search_term:this.q.value})}">
+        <input name="q" placeholder="搜尋影片… (title 或 tags)"
+          class="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm focus:outline-none focus:border-cyan-400/60">
+      </form>
+    </div>
+    <div class="flex gap-2 overflow-x-auto pb-1">
+      <a href="/" class="cap px-3 py-1 rounded-full text-xs {{if and (not .CurCat) (not .Q)}}bg-cyan-400/20 text-cyan-200{{else}}bg-white/5 text-slate-300{{end}}">全部</a>
+      {{range .Categories}}
+      <a href="/c/{{.Slug}}" class="cap px-3 py-1 rounded-full text-xs {{if eq .Slug $.CurCat}}bg-violet-400/20 text-violet-200{{else}}bg-white/5 text-slate-300 hover:bg-white/10{{end}}">{{.Name}}</a>
+      {{end}}
+    </div>
+  </div>
+</header>
+<main class="max-w-6xl mx-auto px-4 py-6">
+{{.Content}}
+</main>
+<footer class="max-w-6xl mx-auto px-4 py-8 text-xs text-slate-500">共 {{.Total}} 筆 · 更新於 {{.Now}}</footer>
+</body>
+</html>
+{{end}}

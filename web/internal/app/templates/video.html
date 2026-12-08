@@ -1,0 +1,20 @@
+{{define "video"}}
+{{with .Video}}
+<div class="glass rounded-2xl overflow-hidden max-w-3xl mx-auto">
+  <div class="thumb">
+    <div class="thumb-ph">▶ 影片</div>
+    {{if .ThumbnailURL}}<img loading="lazy" class="thumb-img" src="{{.ThumbnailURL}}" alt="" onerror="this.remove()">{{end}}
+  </div>
+  <div class="p-5">
+    <h1 class="text-xl font-bold">{{.Title}}</h1>
+    <div class="text-sm text-slate-400 mt-2 flex flex-wrap gap-3">
+      <span>來源 #{{.SourceID}}</span>
+      {{if .Duration}}<span>⏱ {{.Duration}}</span>{{end}}
+      <span>點擊 {{.ClickCount}}</span>
+    </div>
+    {{if .Tags}}<div class="text-xs text-slate-500 mt-2">{{.Tags}}</div>{{end}}
+    <a class="go-link mt-4 inline-block px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-500 text-white font-semibold" href="/go/{{.ID}}">前往觀看 →</a>
+  </div>
+</div>
+{{end}}
+{{end}}

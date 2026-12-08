@@ -1,0 +1,30 @@
+{{define "grid"}}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+  {{range .Videos}}
+  <a href="/v/{{.ID}}" class="glass rounded-xl overflow-hidden glow block">
+    <div class="thumb">
+      <div class="thumb-ph">▶ 影片</div>
+      {{if .ThumbnailURL}}<img loading="lazy" class="thumb-img" src="{{.ThumbnailURL}}" alt="" onerror="this.remove()">{{end}}
+    </div>
+    <div class="p-3">
+      <div class="text-sm line-clamp-2 min-h-[2.5rem]">{{.Title}}</div>
+      <div class="text-xs text-slate-500 mt-1 flex justify-between gap-2">
+        <span class="truncate">{{.RawCategory}}</span>
+        {{if .Duration}}<span>{{.Duration}}</span>{{end}}
+      </div>
+    </div>
+  </a>
+  {{else}}
+  <div class="col-span-full text-center py-16 text-slate-500">尚無影片</div>
+  {{end}}
+</div>
+{{end}}
+{{define "pager"}}
+{{if or .ShowPrev .ShowNext}}
+<nav class="flex items-center gap-2 mt-6">
+  {{if .ShowPrev}}<a class="px-3 py-1 rounded-lg glass text-sm" href="?page={{.PrevPage}}">← 上頁</a>{{end}}
+  <span class="px-3 py-1 rounded-lg glass text-sm">頁 {{.Page}} / {{.TotalPages}}</span>
+  {{if .ShowNext}}<a class="px-3 py-1 rounded-lg glass text-sm" href="?page={{.NextPage}}">下頁 →</a>{{end}}
+</nav>
+{{end}}
+{{end}}

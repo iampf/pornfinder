@@ -1,0 +1,5 @@
+{{define "home"}}
+{{if .CurCat}}<h1 class="text-2xl font-bold mb-4">{{.CatName}}</h1>{{end}}
+{{template "grid" .}}
+{{template "pager" .}}
+{{end}}

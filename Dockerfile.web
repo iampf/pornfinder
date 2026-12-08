@@ -1,5 +1,5 @@
 # ---- build (linux/amd64 static binary, pure-Go SQLite => CGO off) ----
-FROM golang:1.22-alpine AS builder
+FROM golang:1.25 AS builder
 WORKDIR /src
 RUN apk add --no-cache git
 COPY web/ /src/

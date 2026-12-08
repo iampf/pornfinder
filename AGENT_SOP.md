@@ -1,23 +1,48 @@
-# AGENT_SOP.md — Self-Healing Scraper SOP
+# AGENT_SOP — Self-Healing Scraper Runbook
 
-## 健康度 (不誤判「當日 0 新增」為異常)
-判定「解析成功」只看**實際解析出的總筆數 + 欄位完整度**:
-- 解析筆數 == 0, 或 `title / video_url / thumbnail_url` 缺失率 > 50% → 記 1 次失敗, 累加 `sources.consecutive_failures`。
-- 當日新增 == 0 但成功解析到既有影片 → **不算失敗**(正常)。
+When a source is marked `broken` (2 consecutive failed health checks) or a
+`scraper-broken` GitHub Issue is open, follow this SOP to restore it.
 
-## 異常標記與開單
-- `consecutive_failures` 連續達 **2 次** → `sources.status = 'broken'`, 開 GitHub Issue:
-  - label: `scraper-broken`
-  - body: source 名稱 + 目標網址 + 錯誤摘要 + 去除 `<script>/<style>/<svg>` 後的前 50 行精簡 HTML 片段。
+## Signals
+- `sources.status = 'broken'` with `consecutive_failures >= 2` and a `last_error`.
+- A `scraper-broken` Issue on the repo (title: `scraper-broken: <name> (#id)`).
 
-## 沙盒驗證與修復 (agent 自動執行)
-1. 重新抓目標網頁; 必要時切 Playwright 確認是否已改 JS 渲染。
-2. 分析新 DOM → 產出新 `selectors_json`。
-3. 跑驗證:
-   `python scraper/main.py --dry-run --source-id <id> --selectors '<new-json>'`
-   要求:**至少成功解析 3 筆完整資料 (title+video_url+thumbnail_url)**。
-4. 更新來源規則: 舊規則備份進 `selectors_history_json`, `status='active'`, 關掉該 Issue。
-5. 遇反爬蟲驗證 (403/challenge) 或修復失敗 → `status='manual_review'` + 貼 issue 等人工。
+## Repair loop
+1. **Re-fetch the page.** Use the static engine first. If the page is JS-rendered
+   (empty body via httpx), switch to the JS engine:
+   `docker compose run --rm scraper python main.py --source-id <id> --dry-run`
+   (edit `engine_type` to `js` in the source row, or pass a JS source).
+2. **Analyze the new DOM** (inspect the page in a real browser or via
+   Playwright `page.content()`). Identify the new card / title / link / thumb /
+   duration / category selectors.
+3. **Build the candidate `selectors_json`** (same keys as `DEFAULT_SELECTORS`:
+   `item_container, title, video_url, thumbnail_url, duration, tags, category`).
+4. **Dry-run verify** — must parse **at least 3 complete rows**
+   (title + video_url both present), with <50% missing:
+   ```
+   docker compose run --rm scraper python main.py --source-id <id> --dry-run \
+       --selectors '{"item_container":"...","title":"...","video_url":"..."}'
+   ```
+   The `--dry-run` line must show `N parsed` with `0% incomplete` (or <50%)
+   and `sample=` rows that look right.
+5. **Commit the fix**: back up the old rule into `selectors_history_json`
+   (append the previous `selectors_json` + a timestamp), write the new
+   `selectors_json`, set `status='active'` and `consecutive_failures=0`.
+6. **Real run**: `docker compose run --rm scraper python main.py --source-id <id>`
+   → should report `N new of M parsed` and clear the web cache.
+7. **Close the Issue** with the new selectors + verification output.
 
-## dry-run 契約
-`--dry-run` 不寫 DB、不清快取, 只 stdout 印出解析出的 N 筆 (標題/url/縮圖/分類), 供 agent 比對。
+## Failure branches
+- **Anti-bot / CAPTCHA / 403 on re-fetch** → set `status='manual_review'`
+  (do NOT auto-mark active). Leave a note in the Issue; a human must act.
+- **Dry-run still <3 complete rows after 2 selector attempts** → set
+  `status='manual_review'`, leave the Issue open, and record both attempts in
+  `selectors_history_json`.
+
+## Invariants
+- Never mark a source `active` on the basis of "0 new videos today" — a clean
+  0-insert day is normal (dedup), not a failure. Only *0 parsed items* or
+  *>50% incomplete* counts against `consecutive_failures`.
+- `--dry-run` writes nothing and never bumps `consecutive_failures`.
+- All scraper work is one-shot (container is destroyed after the run); the only
+  persistent state is the shared SQLite DB.
