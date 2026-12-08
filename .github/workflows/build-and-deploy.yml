@@ -90,9 +90,15 @@ jobs:
           script: |
             set -e
             cd /opt/video-aggregator
+            echo "diag: whoami=$(whoami) uid=$(id -u)"
+            which docker || echo 'docker not in PATH'
+            if [ "$(id -u)" = "0" ]; then D=docker; else D="sudo docker"; fi
+            # ensure the docker daemon is up (fixes 'Cannot connect to the Docker daemon')
+            $D info >/dev/null 2>&1 || { echo 'docker daemon down, starting it'; (sudo systemctl start docker || systemctl start docker || service docker start) >/dev/null 2>&1 || true; sleep 3; }
+            echo "using D=$D"
             echo '=== load image tars ==='
-            docker load -i web.tar
-            docker load -i scraper.tar
+            $D load -i web.tar
+            $D load -i scraper.tar
             rm -f web.tar scraper.tar
             if grep -q '^TAG=' .env 2>/dev/null; then sed -i 's/^TAG=.*/TAG=latest/' .env; else echo 'TAG=latest' >> .env; fi
             if [ ! -f Caddyfile ]; then
@@ -105,10 +111,10 @@ jobs:
               } > Caddyfile
             fi
             echo '=== compose up (local images) ==='
-            docker compose up -d caddy web
-            docker ps
+            $D compose up -d caddy web
+            $D ps
             echo '--- probe web ---'
-            docker compose exec -T web /opt/web/web 2>/dev/null || true
+            $D compose exec -T web /opt/web/web 2>/dev/null || true
             echo '=== one-shot scraper run (populates DB, then pruned) ==='
-            docker compose run --rm -T scraper || echo 'scraper run logged'
-            docker image prune -f || true
+            $D compose run --rm -T scraper || echo 'scraper run logged'
+            $D image prune -f || true
