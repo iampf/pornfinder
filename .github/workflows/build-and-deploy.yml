@@ -70,8 +70,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-web:${{ github.sha }}
-            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-web:latest
+            ghcr.io/${{ env.GHCR_ORG }}/pornfinder-web:${{ github.sha }}
+            ghcr.io/${{ env.GHCR_ORG }}/pornfinder-web:latest
           cache-from: type=gh
           cache-to: type=gh
       - name: Build scraper (linux/amd64)
@@ -82,8 +82,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-scraper:${{ github.sha }}
-            ghcr.io/${{ env.GHCR_ORG }}/video-aggregator-scraper:latest
+            ghcr.io/${{ env.GHCR_ORG }}/pornfinder-scraper:${{ github.sha }}
+            ghcr.io/${{ env.GHCR_ORG }}/pornfinder-scraper:latest
           cache-from: type=gh
           cache-to: type=gh
 
