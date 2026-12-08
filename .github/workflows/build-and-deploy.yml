@@ -50,42 +50,29 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+
+      - name: Build web image (linux/amd64, local)
+        run: docker build -t ghcr.io/${{ env.GHCR_ORG }}/pornfinder/web:latest -f Dockerfile.web .
+
+      - name: Build scraper image (linux/amd64, local)
+        run: docker build -t ghcr.io/${{ env.GHCR_ORG }}/pornfinder/scraper:latest -f Dockerfile.scraper .
+
+      - name: Save images to tarballs
+        run: |
+          docker save ghcr.io/${{ env.GHCR_ORG }}/pornfinder/web:latest -o web.tar
+          docker save ghcr.io/${{ env.GHCR_ORG }}/pornfinder/scraper:latest -o scraper.tar
+          ls -lh web.tar scraper.tar
+
+      - name: Ship image tarballs to VPS
+        uses: appleboy/scp-action@v1
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}  # built-in token; build job has packages: write
-      - name: Build web (linux/amd64)
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile.web
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ghcr.io/${{ env.GHCR_ORG }}/pornfinder/web:${{ github.sha }}
-            ghcr.io/${{ env.GHCR_ORG }}/pornfinder/web:latest
-          cache-from: type=registry,ref=ghcr.io/iampf/pornfinder/web:cache
-          cache-to: type=registry,ref=ghcr.io/iampf/pornfinder/web:cache,mode=max
-      - name: Build scraper (linux/amd64)
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile.scraper
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ghcr.io/${{ env.GHCR_ORG }}/pornfinder/scraper:${{ github.sha }}
-            ghcr.io/${{ env.GHCR_ORG }}/pornfinder/scraper:latest
-          cache-from: type=registry,ref=ghcr.io/iampf/pornfinder/scraper:cache
-          cache-to: type=registry,ref=ghcr.io/iampf/pornfinder/scraper:cache,mode=max
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          source: web.tar,scraper.tar
+          target: /opt/video-aggregator/
 
   deploy:
     needs: build
@@ -93,8 +80,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: SSH zero-downtime deploy
-        uses: appleboy/ssh-action@v1
+
+      - name: Load images + zero-downtime up (registry-less)
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
@@ -102,17 +90,25 @@ jobs:
           script: |
             set -e
             cd /opt/video-aggregator
-            sed -i "s/^TAG=.*/TAG=${{ github.sha }}/" .env 2>/dev/null || TAG=${{ github.sha }}
-            docker compose pull || true
+            echo '=== load image tars ==='
+            docker load -i web.tar
+            docker load -i scraper.tar
+            rm -f web.tar scraper.tar
+            if grep -q '^TAG=' .env 2>/dev/null; then sed -i 's/^TAG=.*/TAG=latest/' .env; else echo 'TAG=latest' >> .env; fi
+            if [ ! -f Caddyfile ]; then
+              {
+                echo 'pornfinder.ddns.net {'
+                echo '  encode gzip'
+                echo '  reverse_proxy web:8080'
+                echo '  log'
+                echo '}'
+              } > Caddyfile
+            fi
+            echo '=== compose up (local images) ==='
             docker compose up -d caddy web
-            docker image prune -f || true
-      - name: One-shot scraper run + prune
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script: |
-            cd /opt/video-aggregator
-            docker compose run --rm scraper || echo "scraper run logged"
+            docker ps
+            echo '--- probe web ---'
+            docker compose exec -T web /opt/web/web 2>/dev/null || true
+            echo '=== one-shot scraper run (populates DB, then pruned) ==='
+            docker compose run --rm -T scraper || echo 'scraper run logged'
             docker image prune -f || true
