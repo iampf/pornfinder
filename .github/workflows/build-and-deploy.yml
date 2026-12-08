@@ -91,14 +91,18 @@ jobs:
             set -e
             cd /opt/video-aggregator
             echo "diag: whoami=$(whoami) uid=$(id -u)"
-            which docker || echo 'docker not in PATH'
-            if [ "$(id -u)" = "0" ]; then D=docker; else D="sudo docker"; fi
-            # ensure the docker daemon is up (fixes 'Cannot connect to the Docker daemon')
-            $D info >/dev/null 2>&1 || { echo 'docker daemon down, starting it'; (sudo systemctl start docker || systemctl start docker || service docker start) >/dev/null 2>&1 || true; sleep 3; }
-            echo "using D=$D"
+            # deploy user (uid 1002) is in the docker group -> use plain docker, no sudo
+            if ! docker info >/dev/null 2>&1; then
+              echo "ERROR: docker daemon is DOWN and deploy user ($(id -u)) cannot start it (non-root, no passwordless sudo)."
+              echo "Fix on the VPS as root:  sudo systemctl start docker && sudo systemctl enable docker"
+              echo "then re-run this workflow. Image tars present:"
+              ls -lh *.tar 2>/dev/null || true
+              exit 1
+            fi
+            echo 'docker daemon OK'
             echo '=== load image tars ==='
-            $D load -i web.tar
-            $D load -i scraper.tar
+            docker load -i web.tar
+            docker load -i scraper.tar
             rm -f web.tar scraper.tar
             if grep -q '^TAG=' .env 2>/dev/null; then sed -i 's/^TAG=.*/TAG=latest/' .env; else echo 'TAG=latest' >> .env; fi
             if [ ! -f Caddyfile ]; then
@@ -111,10 +115,10 @@ jobs:
               } > Caddyfile
             fi
             echo '=== compose up (local images) ==='
-            $D compose up -d caddy web
-            $D ps
+            docker compose up -d caddy web
+            docker ps
             echo '--- probe web ---'
-            $D compose exec -T web /opt/web/web 2>/dev/null || true
+            docker compose exec -T web /opt/web/web 2>/dev/null || true
             echo '=== one-shot scraper run (populates DB, then pruned) ==='
-            $D compose run --rm -T scraper || echo 'scraper run logged'
-            $D image prune -f || true
+            docker compose run --rm -T scraper || echo 'scraper run logged'
+            docker image prune -f || true
