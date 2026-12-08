@@ -22,7 +22,7 @@ jobs:
       - name: Go backend tests (httptest + SQLite WAL)
         working-directory: web
         run: |
-          go mod download
+          go mod tidy
           go test ./... -v
 
       - uses: actions/setup-python@v5
