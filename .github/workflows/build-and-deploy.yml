@@ -9,11 +9,6 @@ on:
 env:
   GHCR_ORG: iampf
 
-concurrency:
-  vps-deploy:
-    group: vps-${{ github.ref }}
-    cancel-in-progress: false
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -120,7 +115,8 @@ jobs:
             echo '=== load image tars ==='
             docker load -i web.tar
             docker load -i scraper.tar
-            rm -f web.tar scraper.tar
+            # NOTE: do NOT rm the tars here -- a concurrent run's scp may have just shipped them;
+            # leaving them (bounded, overwritten next deploy) prevents the web.tar 'not found' race.
             if grep -q '^TAG=' .env 2>/dev/null; then sed -i 's/^TAG=.*/TAG=latest/' .env; else echo 'TAG=latest' >> .env; fi
             if grep -q '^GHCR_ORG=' .env 2>/dev/null; then sed -i 's/^GHCR_ORG=.*/GHCR_ORG=iampf/' .env; else echo 'GHCR_ORG=iampf' >> .env; fi
             if [ ! -f Caddyfile ]; then
