@@ -1,0 +1,205 @@
+{
+  "note": "Seed for the pornfinder aggregator. engine_type: js=Playwright, static=httpx+bs4. selectors_json empty => engine defaults; refine per AGENT_SOP dry-run.",
+  "sources": [
+    {
+      "name": "spankbang",
+      "base_url": "https://spankbang.com",
+      "list_url": "https://spankbang.com/",
+      "engine_type": "js",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "pornhub_cn",
+      "base_url": "https://cn.pornhub.com",
+      "list_url": "https://cn.pornhub.com/",
+      "engine_type": "js",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "xnxx",
+      "base_url": "https://www.xnxx.com",
+      "list_url": "https://www.xnxx.com/",
+      "engine_type": "js",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "xhamster",
+      "base_url": "https://xhamster.com",
+      "list_url": "https://xhamster.com/",
+      "engine_type": "js",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "youporn",
+      "base_url": "https://www.youporn.com",
+      "list_url": "https://www.youporn.com/",
+      "engine_type": "js",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "redtube",
+      "base_url": "https://www.redtube.com",
+      "list_url": "https://www.redtube.com/",
+      "engine_type": "js",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "youjizz",
+      "base_url": "https://www.youjizz.com",
+      "list_url": "https://www.youjizz.com/",
+      "engine_type": "js",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "sssxxx",
+      "base_url": "https://sss.xxx",
+      "list_url": "https://sss.xxx/all/latest/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "fap18",
+      "base_url": "https://fap18.net",
+      "list_url": "https://fap18.net/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "vj69",
+      "base_url": "https://69vj.com",
+      "list_url": "https://69vj.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "qzav21",
+      "base_url": "https://www.qzav21.com",
+      "list_url": "https://www.qzav21.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "pigav",
+      "base_url": "https://pigav.com",
+      "list_url": "https://pigav.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "airav",
+      "base_url": "https://airav.io",
+      "list_url": "https://airav.io/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "avbebe",
+      "base_url": "https://avbebe.com",
+      "list_url": "https://avbebe.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "porn87",
+      "base_url": "https://porn87.com",
+      "list_url": "https://porn87.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "avhd101",
+      "base_url": "https://avhd101.com",
+      "list_url": "https://avhd101.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "91rb",
+      "base_url": "https://91rb.net",
+      "list_url": "https://91rb.net/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "kissjav",
+      "base_url": "https://kissjav.li",
+      "list_url": "https://kissjav.li/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "javdb",
+      "base_url": "https://javdb.com",
+      "list_url": "https://javdb.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "av18",
+      "base_url": "https://18av.mm-cg.com",
+      "list_url": "https://18av.mm-cg.com/zh/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "javrate",
+      "base_url": "https://www.javrate.com",
+      "list_url": "https://www.javrate.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "123av",
+      "base_url": "https://123av.com",
+      "list_url": "https://123av.com/en",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "xasiat",
+      "base_url": "https://www.xasiat.com",
+      "list_url": "https://www.xasiat.com/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "javplace",
+      "base_url": "https://jav.place",
+      "list_url": "https://jav.place/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    },
+    {
+      "name": "hanime1",
+      "base_url": "https://hanime1.me",
+      "list_url": "https://hanime1.me/",
+      "engine_type": "static",
+      "selectors_json": {},
+      "status": "active"
+    }
+  ]
+}

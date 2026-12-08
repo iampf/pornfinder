@@ -215,6 +215,49 @@ def category_resolver(conn):
     return resolve
 
 
+def import_sources(path):
+    """Upsert `sources` rows from a JSON file (schema: {"sources":[{...}, ...]}).
+
+    Each entry: {name, base_url, list_url, engine_type(static|js),
+                 selectors_json|selectors, category_urls_json|category_urls,
+                 category_mapping_json|category_mapping, status}.
+    Dedups by name (no UNIQUE in schema -> DELETE then INSERT, keeps active status).
+    """
+    conn = db_connect()
+    with open(path) as f:
+        data = json.load(f)
+    rows = data.get("sources") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        rows = []
+    ok = 0
+    for r in rows:
+        name = (r.get("name") or "").strip()
+        if not name:
+            continue
+        sel = r.get("selectors_json") or r.get("selectors") or {}
+        if isinstance(sel, (dict, list)):
+            sel = json.dumps(sel)
+        cu = r.get("category_urls_json") or r.get("category_urls") or ""
+        if isinstance(cu, (dict, list)):
+            cu = json.dumps(cu)
+        cm = r.get("category_mapping_json") or r.get("category_mapping") or ""
+        if isinstance(cm, (dict, list)):
+            cm = json.dumps(cm)
+        conn.execute("DELETE FROM sources WHERE name=? COLLATE NOCASE", (name,))
+        conn.execute(
+            """INSERT INTO sources(name, base_url, list_url, engine_type, selectors_json,
+               category_urls_json, category_mapping_json, status, consecutive_failures)
+               VALUES (?,?,?,?,?,?,?,?,0)""",
+            (name, r.get("base_url", ""), r.get("list_url", ""), r.get("engine_type", "static"),
+             sel, cu, cm, r.get("status", "active")))
+        ok += 1
+    conn.commit()
+    total = conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
+    conn.close()
+    print(f"[scraper] imported {ok} source(s) from {path}; sources table now {total} rows")
+    return 0
+
+
 # --------------------------------------------------------------------------- #
 # github issue (self-heal open)
 # --------------------------------------------------------------------------- #
@@ -367,8 +410,12 @@ def main():
     ap.add_argument("--source-id", type=int, default=0)
     ap.add_argument("--selectors", default="", help="JSON selector override (dry-run verification)")
     ap.add_argument("--dry-run", action="store_true", help="parse-only; no DB write / no cache clear")
+    ap.add_argument("--import-sources", default="", metavar="JSON",
+                    help="upsert sources from a JSON file into the sources table, then exit")
     args = ap.parse_args()
 
+    if args.import_sources:
+        return import_sources(args.import_sources)
     conn = db_connect()
     ids = [args.source_id] if args.source_id else active_sources(conn)
     if not ids:
