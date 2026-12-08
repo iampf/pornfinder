@@ -62,7 +62,13 @@
       "base_url": "https://sss.xxx",
       "list_url": "https://sss.xxx/all/latest/",
       "engine_type": "static",
-      "selectors_json": {},
+      "selectors_json": {
+        "item_container": ".video-item",
+        "title": ".title",
+        "video_url": "a",
+        "thumbnail_url": ".thum1 img",
+        "duration": ""
+      },
       "status": "active"
     },
     {
@@ -118,7 +124,13 @@
       "base_url": "https://porn87.com",
       "list_url": "https://porn87.com/",
       "engine_type": "static",
-      "selectors_json": {},
+      "selectors_json": {
+        "item_container": ".video-card",
+        "title": "a",
+        "video_url": "a",
+        "thumbnail_url": ".video_thumbnail img",
+        "duration": ".video_time"
+      },
       "status": "active"
     },
     {
@@ -164,7 +176,13 @@
       "base_url": "https://18av.mm-cg.com",
       "list_url": "https://18av.mm-cg.com/zh/",
       "engine_type": "static",
-      "selectors_json": {},
+      "selectors_json": {
+        "item_container": ".post",
+        "title": "h3",
+        "video_url": "a",
+        "thumbnail_url": "img",
+        "duration": ""
+      },
       "status": "active"
     },
     {
@@ -210,7 +228,13 @@
       "base_url": "https://hanime1.me",
       "list_url": "https://hanime1.me/",
       "engine_type": "static",
-      "selectors_json": {},
+      "selectors_json": {
+        "item_container": ".horizontal-card",
+        "title": ".title",
+        "video_url": "a[href*='watch']",
+        "thumbnail_url": "img",
+        "duration": ""
+      },
       "status": "active"
     }
   ]
