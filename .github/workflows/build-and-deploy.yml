@@ -84,15 +84,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ship sources seed to VPS data volume
-        uses: appleboy/scp-action@v1
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          source: deploy/sources_seed.json
-          target: /opt/video-aggregator/data/
-
       - name: Load images + zero-downtime up (registry-less)
         uses: appleboy/ssh-action@v1.2.5
         with:
@@ -141,7 +132,7 @@ jobs:
             echo '--- probe web (health) ---'
             docker compose exec -T web /usr/local/bin/web --health 2>/dev/null || true
             echo '=== seed 25 sources into shared DB (idempotent) ==='
-            docker compose run -T --rm scraper --import-sources /data/sources_seed.json || echo '[seed] import skipped'
+            docker compose run -T --rm scraper --import-sources /app/sources_seed.json || echo '[seed] import skipped'
             echo '=== one-shot scraper run (populates DB, then pruned) ==='
             docker compose run --rm -T scraper || echo 'scraper run logged'
             docker image prune -f || true
