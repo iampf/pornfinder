@@ -222,6 +222,35 @@ def category_resolver(conn):
     return resolve
 
 
+def import_videos(path):
+    """Load a pre-crawled videos dump into the DB. JSON: {"videos":[{source_name,
+    title, video_url, thumbnail_url, duration, tags}, ...]}. Resolves source by
+    name + upserts (dedup by video_url UNIQUE). Puts residential-crawled content
+    onto the datacenter DB."""
+    conn = db_connect()
+    with open(path) as f:
+        data = json.load(f)
+    vids = data.get("videos") if isinstance(data, dict) else data
+    if not isinstance(vids, list):
+        vids = []
+    by_src = {}
+    for v in vids:
+        by_src.setdefault((v.get("source_name") or "").strip(), []).append(v)
+    total_new = 0
+    for sname, rows in by_src.items():
+        r = conn.execute("SELECT id FROM sources WHERE name=? COLLATE NOCASE", (sname,)).fetchone()
+        if not r:
+            print(f"[scraper] import-videos: source '{sname}' not in sources table; skipping {len(rows)}")
+            continue
+        resolver = category_resolver(conn)
+        total_new += upsert_videos(conn, r[0], resolver, rows)
+    conn.commit()
+    vc = conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0]
+    conn.close()
+    print(f"[scraper] imported {len(vids)} video rows ({len(by_src)} source(s)); {total_new} new; videos table now {vc}")
+    return 0
+
+
 def import_sources(path):
     """Upsert `sources` rows from a JSON file (schema: {"sources":[{...}, ...]}).
 
@@ -420,10 +449,14 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="parse-only; no DB write / no cache clear")
     ap.add_argument("--import-sources", default="", metavar="JSON",
                     help="upsert sources from a JSON file into the sources table, then exit")
+    ap.add_argument("--import-videos", default="", metavar="JSON",
+                    help="load a pre-crawled videos dump into the DB, then exit")
     args = ap.parse_args()
 
     if args.import_sources:
         return import_sources(args.import_sources)
+    if args.import_videos:
+        return import_videos(args.import_videos)
     conn = db_connect()
     ids = [args.source_id] if args.source_id else active_sources(conn)
     if not ids:
