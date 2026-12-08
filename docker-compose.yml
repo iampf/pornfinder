@@ -14,7 +14,7 @@ services:
     depends_on: [web]
 
   web:
-    image: ghcr.io/${GHCR_ORG:-iampf}/pornfinder-web:${TAG:-latest}
+    image: ghcr.io/${GHCR_ORG:-iampf}/pornfinder/web:${TAG:-latest}
     container_name: va_web
     restart: unless-stopped
     expose: ["8080"]
@@ -38,7 +38,7 @@ services:
       retries: 3
 
   scraper:
-    image: ghcr.io/${GHCR_ORG:-iampf}/pornfinder-scraper:${TAG:-latest}
+    image: ghcr.io/${GHCR_ORG:-iampf}/pornfinder/scraper:${TAG:-latest}
     container_name: va_scraper
     profiles: ["scraper"]
     shm_size: "256m"
