@@ -115,9 +115,15 @@ jobs:
                 echo '}'
               } > Caddyfile
             fi
+            # ensure the app data dir is present + world-writable (container writes /data/app.db)
+            mkdir -p data
+            chmod 777 data 2>/dev/null || true
             echo '=== compose up (local images) ==='
             docker compose up -d caddy web
+            sleep 4
             docker ps
+            echo '--- va_web logs (confirm serving, or capture crash) ---'
+            docker logs --tail 25 va_web 2>&1 || true
             echo '--- probe web ---'
             docker compose exec -T web /opt/web/web 2>/dev/null || true
             echo '=== one-shot scraper run (populates DB, then pruned) ==='
