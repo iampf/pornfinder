@@ -63,20 +63,27 @@ def _css_first(scope, selector, attr=None):
 
 def parse_items(html, sel):
     from bs4 import BeautifulSoup
+    from urllib.parse import urljoin
     soup = BeautifulSoup(html, "lxml")
     container = sel.get("item_container", "")
     items = soup.select(container) if container else [soup]
+    base = (sel.get("_base") or "").strip()
+    def absu(u):
+        u = (u or "").strip()
+        if not u or u.startswith(("http://", "https://")):
+            return u
+        return urljoin(base, u) if base else u
     rows = []
     for it in items:
         title = _css_first(it, sel.get("title", ""), "text")
         url = _css_first(it, sel.get("video_url", ""), "href") or _css_first(it, sel.get("video_url", ""), "text")
         if not url:
             url = _css_first(it, "a", "href")
+        thumb = _css_first(it, sel.get("thumbnail_url", ""), "src") or _css_first(it, "img", "src") or ""
         row = {
             "title": (title or "").strip(),
-            "video_url": (url or "").strip(),
-            "thumbnail_url": (_css_first(it, sel.get("thumbnail_url", ""), "src")
-                              or _css_first(it, "img", "src") or "").strip(),
+            "video_url": absu(url),
+            "thumbnail_url": absu(thumb),
             "duration": (_css_first(it, sel.get("duration", ""), "text") or "").strip(),
             "tags": (_css_first(it, sel.get("tags", ""), "text") or "").strip(),
             "raw_category": (_css_first(it, sel.get("category", ""), "text") or "").strip(),
@@ -367,6 +374,7 @@ def scrape_source(conn, source_id, sel_override="", dry_run=False):
         print(f"[scraper] source {source_id} not found")
         return
     sel = load_selectors(source.get("selectors_json", ""), sel_override)
+    sel["_base"] = source.get("base_url", "")
     cat_map = {}
     if source.get("category_mapping_json"):
         try:

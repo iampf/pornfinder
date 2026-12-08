@@ -150,7 +150,13 @@
       "base_url": "https://javdb.com",
       "list_url": "https://javdb.com/",
       "engine_type": "static",
-      "selectors_json": {},
+      "selectors_json": {
+        "item_container": ".item",
+        "title": ".video-title",
+        "video_url": "a",
+        "thumbnail_url": "img",
+        "duration": ""
+      },
       "status": "active"
     },
     {
@@ -174,7 +180,13 @@
       "base_url": "https://123av.com",
       "list_url": "https://123av.com/en",
       "engine_type": "static",
-      "selectors_json": {},
+      "selectors_json": {
+        "item_container": ".card",
+        "title": ".card__link",
+        "video_url": "a",
+        "thumbnail_url": "img",
+        "duration": ".card__dur"
+      },
       "status": "active"
     },
     {
