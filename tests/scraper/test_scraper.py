@@ -63,10 +63,17 @@ def test_upsert_dedup_and_category(tmp_path):
     conn.commit()
     resolver = m.category_resolver(conn)
     rows = m.parse_items(_html(), m.load_selectors(SEL))
+    assert m.upsert_videos(conn, 1, resolver, rows) == 2      # 2 new inserts
+    # 2nd identical re-import: dedup still holds (2 rows); DO UPDATE refreshes existing
+    # rows, so the statement reports 2 row-changes rather than 0 (no NEW rows created).
     assert m.upsert_videos(conn, 1, resolver, rows) == 2
-    assert m.upsert_videos(conn, 1, resolver, rows) == 0      # dedup: 0 new on 2nd pass
     assert conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0] == 2
     assert conn.execute("SELECT COUNT(*) FROM categories").fetchone()[0] == 2   # News + Sports
+    # re-import with a CHANGED category updates the existing row (ON CONFLICT DO UPDATE)
+    rows2 = m.parse_items(_html().replace(">News<", ">Breaking<"), m.load_selectors(SEL))
+    m.upsert_videos(conn, 1, resolver, rows2)
+    assert conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0] == 2        # still deduped
+    assert conn.execute("SELECT raw_category FROM videos WHERE video_url='/v/a'").fetchone()[0] == "Breaking"
     conn.close()
 
 
