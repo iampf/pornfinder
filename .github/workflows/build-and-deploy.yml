@@ -133,6 +133,7 @@ jobs:
             docker compose exec -T web /usr/local/bin/web --health 2>/dev/null || true
             echo '=== seed 25 sources into shared DB (idempotent) ==='
             docker compose run -T --rm scraper --import-sources /app/sources_seed.json || echo '[seed] import skipped'
+            docker compose run -T --rm scraper --import-videos /app/videos_seed.json || echo '[videos] import skipped'
             echo '=== one-shot scraper run (populates DB, then pruned) ==='
             docker compose run --rm -T scraper || echo 'scraper run logged'
             docker image prune -f || true
